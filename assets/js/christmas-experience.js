@@ -155,6 +155,7 @@
 
     const positionKey = "taxi-surfcity-christmas-audio-position";
     let pendingPlay = null;
+    let playAttempt = 0;
     let blocked = false;
     let unavailable = false;
     let positionRestored = false;
@@ -162,7 +163,7 @@
       return document.documentElement.lang === "en";
     }
     function updateButton() {
-      const audible = !sound.paused && !sound.muted && wantsMusic;
+      const audible = !sound.paused && !sound.muted && wantsMusic && !pendingPlay;
       button.dataset.playing = audible ? "true" : "false";
       button.setAttribute("aria-pressed", audible ? "true" : "false");
       icon.className = audible ? "bi bi-volume-up-fill" : "bi bi-music-note-beamed";
@@ -199,29 +200,40 @@
       } catch (_) {}
     }
 
-    function playWhenAllowed() {
-      if (!wantsMusic || document.hidden || pendingPlay) return;
+    function playWhenAllowed(fromGesture = false) {
+      if (!wantsMusic || document.hidden) return;
+      if (pendingPlay && !fromGesture) return;
+      if (!sound.paused && !pendingPlay && !sound.error) return;
+      // No esperar una promesa de autoplay: el gesto válido debe llamar play()
+      // de forma síncrona, especialmente en Safari/iOS y Chrome/Android.
+      const attempt = ++playAttempt;
       unavailable = false;
       try {
+        if (fromGesture && sound.error) sound.load();
         const result = sound.play();
         if (result && typeof result.then === "function") {
           pendingPlay = result;
           result.then(function () {
+            if (attempt !== playAttempt) return;
+            pendingPlay = null;
             blocked = false;
             unavailable = false;
-            pendingPlay = null;
             if (!wantsMusic || document.hidden) sound.pause();
             updateButton();
           }).catch(function (error) {
+            if (attempt !== playAttempt) return;
             pendingPlay = null;
             blocked = error && error.name === "NotAllowedError";
-            unavailable = !blocked;
+            unavailable = Boolean(error && error.name !== "NotAllowedError" && error.name !== "AbortError");
             updateButton();
           });
         } else {
+          pendingPlay = null;
+          blocked = false;
           updateButton();
         }
       } catch (error) {
+        pendingPlay = null;
         blocked = error && error.name === "NotAllowedError";
         unavailable = !blocked;
         updateButton();
@@ -230,7 +242,7 @@
 
     button.addEventListener("click", function (event) {
       event.stopPropagation();
-      if (wantsMusic && !sound.paused) {
+      if (wantsMusic && !sound.paused && !pendingPlay) {
         wantsMusic = false;
         sound.pause();
         savePosition();
@@ -240,8 +252,7 @@
         wantsMusic = true;
         unavailable = false;
         try { localStorage.setItem(storageKey, "on"); } catch (_) {}
-        if (sound.error) sound.load();
-        playWhenAllowed();
+        playWhenAllowed(true);
         updateButton();
       }
     });
@@ -249,16 +260,22 @@
     // Primer gesto del usuario: la llamada play() sucede DENTRO del evento.
     // Si el navegador bloqueó el audio al cargar, aquí puede autorizarlo.
     function startOnGesture(event) {
-      if (!wantsMusic || (!sound.paused && !blocked)) return;
+      if (!event.isTrusted || !wantsMusic || (!sound.paused && !pendingPlay && !blocked)) return;
       if (event.target && event.target.closest &&
           event.target.closest("#christmas-music-toggle")) return;
-      playWhenAllowed();
+      // Pointerdown activa ratón; pointerup/touchend activan pantallas táctiles.
+      if (event.type === "pointerdown" && event.pointerType !== "mouse") return;
+      if (event.type === "pointerup" && event.pointerType === "mouse") return;
+      if (event.type === "keydown" && (event.repeat || event.key === "Escape")) return;
+      playWhenAllowed(true);
     }
-    document.addEventListener("pointerdown", startOnGesture, {capture:true, passive:true});
-    document.addEventListener("keydown", startOnGesture, {capture:true, passive:true});
+    ["pointerdown", "pointerup", "touchend", "click", "keydown"].forEach(function (type) {
+      document.addEventListener(type, startOnGesture, {capture:true, passive:true});
+    });
 
     sound.addEventListener("loadedmetadata", restorePosition);
     sound.addEventListener("play", updateButton);
+    sound.addEventListener("playing", updateButton);
     sound.addEventListener("pause", updateButton);
     sound.addEventListener("ended", updateButton);
     sound.addEventListener("error", function () {
@@ -279,6 +296,10 @@
     window.addEventListener("pagehide", function () {
       savePosition();
       sound.pause();
+    });
+
+    window.addEventListener("pageshow", function (event) {
+      if (event.persisted && wantsMusic && !document.hidden) playWhenAllowed();
     });
 
     // Permite que controles multimedia del sistema reproduzcan/pausen el audio.
