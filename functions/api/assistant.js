@@ -59,7 +59,7 @@ function hasRecentTravelContext(history) {
   return users.some(turn => TRAVEL_SCOPE_RE.test(plainSearchText(turn.text)));
 }
 function isWithinAssistantScope(message, history) {
-  const q = plainSearchText(message).trim();
+  const q = plainSearchText(message).trim().replace(/^[¿¡]/,"").trim();
   if (!q || isTechnicalRequest(q)) return false;
   if (/^(?:hola|buenas|buenos dias|buenas tardes|buenas noches|hello|hi|hey|gracias|thanks|thank you|ok|vale|adios|goodbye)[!. ,?]*$/.test(q)) return true;
   if (/\b(?:que puedes hacer|que servicios ofrecen|que ofrecen|what can you do|what do you offer|how can you help)\b/.test(q)) return true;
