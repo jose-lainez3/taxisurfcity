@@ -2,8 +2,10 @@ name: Verify Taxi SurfCity assistant
 on:
   push:
     paths:
-      - 'api/assistant.mjs'
+      - 'functions/api/assistant.js'
       - 'api/travel-research.mjs'
+      - 'assets/js/chatbot.js'
+      - 'worker.mjs'
       - 'scripts/test_live_assistant.py'
       - '.github/workflows/assistant-smoke.yml'
   workflow_dispatch:
