@@ -237,14 +237,15 @@ function throttled(request) {
 async function GET(request, env) {
   if (!allowedOrigin(request)) return responseJSON({error:"Origen no autorizado."},403);
   const gemini = Boolean(env.GEMINI_API_KEY);
+  const webSearch = fullWebAvailable(env) || (gemini && env.GEMINI_ENABLE_SEARCH === "true");
   return responseJSON({
     ready: gemini || Boolean(env.AI),
     version: API_VERSION,
     name:"Asistente IA Taxi SurfCity",
     model: gemini ? (env.GEMINI_MODEL || "gemini-3.8-flash") : WORKERS_MODEL,
     provider: gemini ? "gemini" : "cloudflare",
-    webSearch:fullWebAvailable(env) || (gemini && env.GEMINI_ENABLE_SEARCH === "true"),
-    publicResearch:true,
+    webSearch,
+    publicResearch:webSearch,
     clock:clockData(),
     weather:Boolean(env.WEATHER_API_KEY)
   },200);
