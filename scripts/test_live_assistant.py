@@ -54,8 +54,9 @@ def test_recommendation():
 if __name__=="__main__":
     status,p=query()
     assert status==200 and p.get("ready") is True,("health",status)
-    print("OK health",status,"webSearch",p.get("webSearch"),
-          "publicResearch",p.get("publicResearch"),"searchMode",p.get("searchMode"))
+    print("OK health",status,"provider",p.get("provider"),"model",p.get("model"),
+          "webSearch",p.get("webSearch"),"publicResearch",p.get("publicResearch"),
+          "searchMode",p.get("searchMode"))
     test_catalog()
     good=test_recommendation()
     if not good:
