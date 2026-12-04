@@ -233,7 +233,7 @@
     }).slice(-3) : [];
     if (!turns.length || technical.test(normalize(turns[turns.length - 1].text))) return false;
     var recentTravel = turns.some(function (turn) { return travel.test(normalize(turn.text)); });
-    var followUp = q.length <= 110 && /^(?:y|tambien|entonces|eso|esa|ese|estos|estas|cuanto|cuanta|cuantos|cuando|donde|cual|cuales|que|como|hay|se puede|puedo|tienen|tiene|is|are|does|do|can|what|when|where|which|how|and|also|then|what about|how much|how long|for|with|there|it|they|that|this)\b/.test(q);
+    var followUp = q.length <= 110 && /^(?:y|tambien|entonces|eso|esa|ese|estos|estas|cuanto|cuanta|cuantos|cuando|donde|cual|cuales|que|como|hay|se puede|puedo|tienen|tiene|para|manana|hoy|domingo|sabado|este|esta|el|la|los|las|is|are|does|do|can|what|when|where|which|how|and|also|then|what about|how much|how long|for|with|there|it|they|that|this|tomorrow|today|next)\b/.test(q);
     return recentTravel && followUp;
   }
 
