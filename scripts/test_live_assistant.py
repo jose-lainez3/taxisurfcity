@@ -47,7 +47,7 @@ def test_recommendation():
         return False
     assert any("wa.me" in l.get("url","") for l in p.get("links",[]))
     if p.get("researchMode")=="none":
-        print("Warning: Wikimedia did not return sources. General search requires TAVILY_API_KEY.")
+        print("Warning: no web sources returned. Configure TAVILY_API_KEY, CLOUDFLARE_WEB_SEARCH=true with AI Gateway credits/provider key, or GEMINI_API_KEY plus GEMINI_ENABLE_SEARCH=true.")
         return False
     return True
 
