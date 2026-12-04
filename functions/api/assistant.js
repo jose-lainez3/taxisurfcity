@@ -10,7 +10,7 @@ import {
  * Gemini consulta Google Search cuando el modelo lo considera necesario.
  */
 const WORKERS_MODEL = "@cf/google/gemma-4-26b-a4b-it";
-const API_VERSION = "cloudflare-20261204-travel-scope-v5";
+const API_VERSION = "cloudflare-20261204-travel-scope-v6";
 const MAX_REQUEST_BYTES = 16000;
 const MAX_MESSAGE_LENGTH = 1400;
 const MAX_HISTORY = 10;
