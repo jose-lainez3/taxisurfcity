@@ -218,6 +218,27 @@
     return n.indexOf("gracias") !== -1;
   }
 
+
+  function isLikelyTravelScope(message, history) {
+    var q = normalize(message);
+    var technical = /\b(?:programacion|programming|coding|codigo fuente|source code|python|javascript|typescript|react|vue|angular|laravel|php|java|c\+\+|c#|html|css|sql|git|debug|depurar|compilar|framework|base de datos|database|algoritmo|software development|desarrollo de software|endpoint)\b/i;
+    var appBuild = /\b(?:programar|program|crear|hacer|desarrollar|construir|build|create|develop|make|write)\b.{0,90}\b(?:app|aplicacion|software|programa|pagina web|website|script|bot|api|codigo|code)\b/i;
+    if (technical.test(q) || appBuild.test(q)) return false;
+    if (/^(?:hola|buenas|buenos dias|buenas tardes|buenas noches|hello|hi|hey|gracias|thanks|thank you|ok|vale|adios|goodbye)[!. ,?]*$/.test(q)) return true;
+    if (/\b(?:que puedes hacer|que servicios ofrecen|que ofrecen|what can you do|what do you offer|how can you help)\b/.test(q)) return true;
+    var travel = /\b(?:taxi|taxis|transporte|transport|traslado|traslados|transfer|shuttle|aeropuerto|airport|comalapa|vuelo|flight|viaje|viajes|travel|trip|vacaciones|tour|tours|excursion|recorrido|turismo|playa|playas|beach|surf city|el tunco|el sunzal|el zonte|mizata|la libertad|el salvador|san salvador|santa ana|coatepeque|suchitoto|ruta de las flores|juayua|ataco|apaneca|joya de ceren|boqueron|hotel|restaurante|destino|destination|lugares para visitar|things to do|atraccion|museo|volcan|ruta|route|carretera|transito|clima|weather|pronostico|seguridad|safety|cotizar|cotizacion|reservar|reserva|booking|precio|tarifa|price|cost|horario|disponibilidad|pasajero|maleta|equipaje|conductor|chofer|driver|vehiculo|contacto|whatsapp|telefono|pago|mascota|pet|recogida|pickup|donde comer|where to eat)\b/i;
+    if (travel.test(q)) return true;
+    var turns = Array.isArray(history) ? history.filter(function (turn) {
+      return turn && turn.role === "user" && typeof turn.text === "string";
+    }).slice(-3) : [];
+    if (!turns.length || technical.test(normalize(turns[turns.length - 1].text))) return false;
+    var recentTravel = turns.some(function (turn) { return travel.test(normalize(turn.text)); });
+    var followUp = q.length <= 110 && /^(?:y|tambien|entonces|eso|esa|ese|estos|estas|cuanto|cuanta|cuantos|cuando|donde|cual|cuales|que|como|hay|se puede|puedo|tienen|tiene|is|are|does|do|can|what|when|where|which|how|and|also|then|what about|how much|how long|for|with|there|it|they|that|this)\b/.test(q);
+    return recentTravel && followUp;
+  }
+
+  var OUT_OF_SCOPE_REPLY = "Soy el asistente de Taxi SurfCity Lainez y estoy especializado en taxis, traslados, tours y turismo en El Salvador. No puedo atender temas ajenos a ese servicio. ¿Quieres consultar nuestros tours, un traslado al aeropuerto, rutas o una cotización?";
+
   function pick(arr) {
     return arr[Math.floor(Math.random() * arr.length)];
   }
@@ -344,7 +365,7 @@
     '<button type="button" class="cb-suggestion-toggle" id="cbSuggestionToggle" aria-expanded="false" aria-controls="cbChips"><span>Preguntas sugeridas</span><i class="bi bi-chevron-up" aria-hidden="true"></i></button>' +
     '<div class="cb-chips" id="cbChips" hidden></div>' +
     '<div class="cb-inputrow">' +
-      '<input type="text" class="cb-input" id="cbInput" placeholder="Pregúntame lo que quieras..." autocomplete="off">' +
+      '<input type="text" class="cb-input" id="cbInput" placeholder="Consulta taxis, tours, rutas o destinos..." autocomplete="off">' +
       '<button class="cb-send" id="cbSend" aria-label="Enviar"><i class="bi bi-send-fill"></i></button>' +
     '</div>' +
     '<div class="cb-disclosure">Asistente virtual. No compartas datos sensibles. Las búsquedas pueden consultar proveedores externos.</div>';
@@ -393,7 +414,7 @@
       aiDetail = message || "";
       modeEl.textContent = aiReady
         ? (aiSearchEnabled ? "IA conectada · búsqueda web" :
-           (aiPublicResearch ? "IA conectada · fuentes públicas" : "IA conectada · consultas generales"))
+           (aiPublicResearch ? "IA conectada · fuentes de turismo" : "IA conectada · Taxi y turismo"))
         : "Modo local · sin conexión IA";
       modeDetail.hidden = aiReady;
       modeDetail.textContent = aiReady ? "" : aiDetail + " Pulsa ↻ para volver a comprobar.";
@@ -655,6 +676,11 @@
     async function handleUserMessage(text) {
       if (pending || !text || !text.trim()) return;
       text = text.trim().slice(0, 1400);
+      if (!isLikelyTravelScope(text, conversation)) {
+        addMsg(OUT_OF_SCOPE_REPLY, "bot", true);
+        input.value = "";
+        return;
+      }
       pending = true;
       suggestionsInitialized = true;
       setSuggestionsOpen(false);
@@ -744,7 +770,7 @@
     launcher.addEventListener("click", function () {
       win.classList.toggle("cb-open");
       if (win.classList.contains("cb-open") && body.children.length === 0) {
-        addMsg("¡Hola! Soy el asistente de Taxi SurfCity Lainez. Pregúntame sobre taxis, tours, fecha y hora, lugares de interés o cualquier tema general.", "bot", true);
+        addMsg("¡Hola! Soy el asistente de Taxi SurfCity Lainez. Puedo ayudarte con traslados, tours, rutas, tarifas y destinos turísticos de El Salvador.", "bot", true);
       }
       if (win.classList.contains("cb-open")) {
         if (!suggestionsInitialized) {
