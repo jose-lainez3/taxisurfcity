@@ -425,10 +425,12 @@
 
     function updateAIStatus(message) {
       aiDetail = message || "";
+      var english = document.documentElement.lang === "en";
       modeEl.textContent = aiReady
-        ? (aiSearchEnabled ? "IA conectada · búsqueda web" :
-           (aiPublicResearch ? "IA conectada · fuentes de turismo" : "IA conectada · Taxi y turismo"))
-        : "Modo local · sin conexión IA";
+        ? (aiSearchEnabled
+            ? (english ? "AI connected · web search" : "IA conectada · búsqueda web")
+            : (english ? "AI connected · no web search" : "IA conectada · sin búsqueda web"))
+        : (english ? "Local mode · AI offline" : "Modo local · sin conexión IA");
       modeDetail.hidden = aiReady;
       modeDetail.textContent = aiReady ? "" : aiDetail + " Pulsa ↻ para volver a comprobar.";
     }
