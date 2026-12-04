@@ -61,9 +61,9 @@ export function needsPublicResearch(input) {
   if (!text || /^(hola|hello|hi|gracias|thanks|ok|vale|buenas|adios|goodbye)[!\s.,]*$/.test(text)) return false;
   if (TECHNICAL_QUERY_RE.test(text) || APP_CREATION_RE.test(text)) return false;
   if (!TRAVEL_SCOPE_RE.test(text)) return false;
-  const hasKnownPlace = /\\b(?:surf city|el tunco|el zonte|el sunzal|mizata|la libertad|el salvador|san salvador|santa ana|coatepeque|suchitoto|ruta de las flores|juayua|ataco|apaneca|joya de ceren|boqueron|comalapa)\\b/i.test(text);
-  if (/\\b(?:near me|cerca de mi|close to me)\\b/i.test(text) && !hasKnownPlace) return false;
-  if (/\\b(?:clima|weather|forecast|pronostico|temperatura|lluvia|rain)\\b/i.test(text) && !hasKnownPlace) return false;
+  const hasKnownPlace = /\b(?:surf city|el tunco|el zonte|el sunzal|mizata|la libertad|el salvador|san salvador|santa ana|coatepeque|suchitoto|ruta de las flores|juayua|ataco|apaneca|joya de ceren|boqueron|comalapa)\b/i.test(text);
+  if (/\b(?:near me|cerca de mi|close to me)\b/i.test(text) && !hasKnownPlace) return false;
+  if (/\b(?:clima|weather|forecast|pronostico|temperatura|lluvia|rain)\b/i.test(text) && !hasKnownPlace) return false;
   // Do not send booking details or obvious personal data to search providers.
   if (/\b(cotiz\w*|reserv\w*|booking|book a taxi|mi pedido|mi telefono|mi direccion|my address|my phone|pasaporte|passport|contrasena|password)\b/.test(text) ||
       /[\w.+-]+@[\w.-]+\.[a-z]{2,}|\b\d{7,}\b|\b(?:\d[\s()-]*){8,}\b/.test(text)) return false;
