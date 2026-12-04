@@ -241,8 +241,8 @@
     var q = normalize(message);
     var english = /\b(?:what|where|when|why|how|please|can you|could you|i need|i want|help me|build|create|develop|write|program|coding|code|python|javascript|app)\b/.test(q);
     return english
-      ? "I'm the Taxi SurfCity Lainez assistant. I can help with taxis, airport transfers, tours, routes, fares and tourist destinations in El Salvador. I can't handle unrelated topics. Would you like to explore our tours, ask about an airport transfer or request a quote?"
-      : "Soy el asistente de Taxi SurfCity Lainez y estoy especializado en taxis, traslados, tours y turismo en El Salvador. No puedo atender temas ajenos a ese servicio. ¿Quieres consultar nuestros tours, un traslado al aeropuerto, rutas o una cotización?";
+      ? "I'm the Taxi SurfCity Lainez assistant. I can help with taxis, airport transfers, tours, routes, fares and tourist destinations in El Salvador. I can't handle unrelated topics. [View the tour catalogue](https://taxistuncoelsalvador.com/tours), ask about an airport transfer or request a quote."
+      : "Soy el asistente de Taxi SurfCity Lainez y estoy especializado en taxis, traslados, tours y turismo en El Salvador. No puedo atender temas ajenos a ese servicio. [Ver catálogo de tours](https://taxistuncoelsalvador.com/tours), consultar un traslado al aeropuerto o pedir una cotización.";
   }
 
   function pick(arr) {
