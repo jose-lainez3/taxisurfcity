@@ -5,8 +5,8 @@ import sys
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
-ENDPOINT="https://taxisurfcity.vercel.app/api/assistant"
 ORIGIN="https://taxistuncoelsalvador.com"
+ENDPOINT=ORIGIN + "/api/assistant"
 
 def query(payload=None):
     body=json.dumps(payload).encode("utf-8") if payload is not None else None
@@ -20,7 +20,14 @@ def query(payload=None):
         with urlopen(req,timeout=42) as r:
             return r.status,json.load(r)
     except HTTPError as e:
-        return e.code,json.loads(e.read().decode("utf-8"))
+        raw=e.read().decode("utf-8","replace")
+        try:
+            payload=json.loads(raw)
+        except json.JSONDecodeError:
+            payload={"error":"The assistant endpoint returned a non-JSON response.",
+                     "contentType":e.headers.get("Content-Type",""),
+                     "body":raw[:400]}
+        return e.code,payload
 
 def test_catalog():
     status,p=query({"message":"¿Dónde puedo ver el catálogo de tours con fotografías?"})
