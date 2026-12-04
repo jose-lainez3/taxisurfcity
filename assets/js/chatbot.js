@@ -399,6 +399,13 @@
     });
     document.addEventListener("languagechange", function () {setSuggestionsOpen(!chips.hidden);});
     var input = document.getElementById("cbInput");
+    function updateInputPlaceholder() {
+      input.placeholder = document.documentElement.lang === "en"
+        ? "Ask about taxis, tours, routes or destinations..."
+        : "Consulta taxis, tours, rutas o destinos...";
+    }
+    updateInputPlaceholder();
+    document.addEventListener("languagechange", updateInputPlaceholder);
     var sendBtn = document.getElementById("cbSend");
     var modeEl = document.getElementById("cbMode");
     var aiEndpoint = typeof window.TAXISURFCITY_AI_ENDPOINT === "string" &&
@@ -776,7 +783,9 @@
     launcher.addEventListener("click", function () {
       win.classList.toggle("cb-open");
       if (win.classList.contains("cb-open") && body.children.length === 0) {
-        addMsg("¡Hola! Soy el asistente de Taxi SurfCity Lainez. Puedo ayudarte con traslados, tours, rutas, tarifas y destinos turísticos de El Salvador.", "bot", true);
+        addMsg(document.documentElement.lang === "en"
+          ? "Hello! I'm the Taxi SurfCity Lainez assistant. I can help with transfers, tours, routes, fares and tourist destinations in El Salvador."
+          : "¡Hola! Soy el asistente de Taxi SurfCity Lainez. Puedo ayudarte con traslados, tours, rutas, tarifas y destinos turísticos de El Salvador.", "bot", true);
       }
       if (win.classList.contains("cb-open")) {
         if (!suggestionsInitialized) {
