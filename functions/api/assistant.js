@@ -236,12 +236,12 @@ function throttled(request) {
 }
 async function GET(request, env) {
   if (!allowedOrigin(request)) return responseJSON({error:"Origen no autorizado."},403);
-  const gemini = !env.AI && Boolean(env.GEMINI_API_KEY);
+  const gemini = Boolean(env.GEMINI_API_KEY);
   return responseJSON({
     ready: gemini || Boolean(env.AI),
     version: API_VERSION,
     name:"Asistente IA Taxi SurfCity",
-    model: gemini ? (env.GEMINI_MODEL || "gemini-3.5-flash-lite") : WORKERS_MODEL,
+    model: gemini ? (env.GEMINI_MODEL || "gemini-3.8-flash") : WORKERS_MODEL,
     provider: gemini ? "gemini" : "cloudflare",
     webSearch:fullWebAvailable(env) || (gemini && env.GEMINI_ENABLE_SEARCH === "true"),
     publicResearch:true,
@@ -252,7 +252,8 @@ async function GET(request, env) {
 async function POST(request, env) {
   const origin = request.headers.get("origin") || "";
   if (!allowedOrigin(request)) return responseJSON({error:"Origen no autorizado."},403);
-  if (!env.GEMINI_API_KEY && !env.AI) {
+  const useGemini = Boolean(env.GEMINI_API_KEY);
+  if (!useGemini && !env.AI) {
     return responseJSON({error:"La IA todavía no está configurada en el servidor.",code:"NOT_CONFIGURED"},503,origin);
   }
   if (throttled(request)) {
@@ -272,14 +273,24 @@ async function POST(request, env) {
   if (!message || message.length > MAX_MESSAGE_LENGTH) {
     return responseJSON({error:"Escribe una consulta de entre 1 y 1400 caracteres."},400,origin);
   }
+  // Bloqueo de alcance antes de invocar cualquier modelo o motor de búsqueda.
+  if (!isWithinAssistantScope(message,payload?.history)) {
+    return responseJSON({
+      answer:scopeRedirect(message),
+      scope:"out-of-scope",
+      knowledgeSource:"scope-guard",
+      sources:[],
+      links:[],
+      searchedWeb:false,
+      model:null
+    },200,origin);
+  }
   const now = new Date();
   const clock = directClock(message,now);
   if (clock) return responseJSON(clock,200,origin);
-  // Gemini 2.5 Flash-Lite fue retirado. La búsqueda integrada en modelos
-  // actuales requiere acceso habilitado por Google; no crear cargos por defecto.
-  const model = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-  const enableWebSearch = !env.AI && Boolean(env.GEMINI_API_KEY) && env.GEMINI_ENABLE_SEARCH === "true";
-  if (!env.AI && env.GEMINI_API_KEY && !/^[a-z0-9][a-z0-9.-]{2,79}$/.test(model)) {
+  const model = useGemini ? (env.GEMINI_MODEL || "gemini-3.8-flash") : "";
+  const enableWebSearch = useGemini && env.GEMINI_ENABLE_SEARCH === "true";
+  if (useGemini && !/^[a-z0-9][a-z0-9.-]{2,79}$/.test(model)) {
     return responseJSON({error:"El modelo está mal configurado."},503,origin);
   }
   // Las consultas sobre la propia web se resuelven con datos locales oficiales,
@@ -313,7 +324,7 @@ async function POST(request, env) {
   contents.push({role:"user",parts:[{text:groundedMessage}]});
   try {
     // Native Workers AI fallback: no API key in the browser, no Vercel.
-    if (env.AI) {
+    if (!useGemini && env.AI) {
       const workerModel = WORKERS_MODEL;
       const messages = [{role:"system",content:livePrompt}, ...contents.map(t=>({
         role:t.role === "model" ? "assistant" : "user",
@@ -321,14 +332,14 @@ async function POST(request, env) {
       }))];
       let result;
       try {
-        // Limit the wait for the visitor; disable extended reasoning for a travel chat.
+        // Gemma 4 supports native reasoning; keep it enabled for more reliable travel answers.
         let timer;
         const started = Date.now();
         try {
           result = await Promise.race([
             env.AI.run(workerModel,{
-              messages, max_completion_tokens:600, temperature:0.35, stream:false,
-              chat_template_kwargs:{enable_thinking:false}
+              messages, max_completion_tokens:1400, temperature:0.25, stream:false,
+              chat_template_kwargs:{enable_thinking:true}
             }),
             new Promise((_,reject)=>{
               timer = setTimeout(()=>reject(new Error("INFERENCE_TIMEOUT")),22000);
@@ -368,6 +379,10 @@ async function POST(request, env) {
     }
     // Hasta 3 intentos ante fallas transitorias del proveedor (503 UNAVAILABLE,
     // 500/502/504/408). No reintentar cuotas, credenciales ni modelos inválidos.
+    const generationConfig = {temperature:0.25,maxOutputTokens:2048};
+    if (/^gemini-(?:3|4)[.-]/.test(model)) {
+      generationConfig.thinkingConfig = {thinkingLevel:"medium"};
+    }
     const requestOptions = {
       method:"POST",
       signal:abort.signal,
@@ -379,7 +394,7 @@ async function POST(request, env) {
         systemInstruction:{parts:[{text:livePrompt}]},
         contents,
         ...(enableWebSearch ? {tools:[{google_search:{}}]} : {}),
-        generationConfig:{temperature:0.35,maxOutputTokens:1400}
+        generationConfig
       })
     };
     const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" +
