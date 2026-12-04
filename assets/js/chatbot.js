@@ -220,7 +220,7 @@
 
 
   function isLikelyTravelScope(message, history) {
-    var q = normalize(message);
+    var q = normalize(message).replace(/^[¿¡]/,"").trim();
     var technical = /\b(?:programacion|programming|coding|codigo fuente|source code|python|javascript|typescript|react|vue|angular|laravel|php|java|c\+\+|c#|html|css|sql|git|debug|depurar|compilar|framework|base de datos|database|algoritmo|software development|desarrollo de software|endpoint)\b/i;
     var appBuild = /\b(?:programar|program|crear|hacer|desarrollar|construir|build|create|develop|make|write)\b.{0,90}\b(?:app|aplicacion|software|programa|pagina web|website|script|bot|api|codigo|code)\b/i;
     if (technical.test(q) || appBuild.test(q)) return false;
