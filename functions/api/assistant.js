@@ -71,8 +71,8 @@ function scopeRedirect(message) {
   const q = plainSearchText(message);
   const english = /\b(?:what|where|when|why|how|please|can you|could you|i need|i want|help me|build|create|develop|write|program|coding|code|python|javascript|app)\b/.test(q);
   return english
-    ? "I'm the Taxi SurfCity Lainez assistant. I can help with our taxi transfers, airport transportation, tours, routes, fares and tourist destinations in El Salvador. I can't handle unrelated topics. Would you like to explore our tours, ask about an airport transfer or request a quote?"
-    : "Soy el asistente virtual de Taxi SurfCity Lainez. Puedo ayudarte con taxis, traslados al aeropuerto, tours, rutas, tarifas y destinos turísticos de El Salvador. No atiendo consultas ajenas a esos temas. ¿Quieres conocer nuestros tours, consultar un traslado o pedir una cotización?";
+    ? "I'm the Taxi SurfCity Lainez assistant. I can help with our taxi transfers, airport transportation, tours, routes, fares and tourist destinations in El Salvador. I can't handle unrelated topics. Would you like to explore our tours? [View the tour catalogue](" + OFFICIAL_TOURS_URL + ") or ask about an airport transfer?"
+    : "Soy el asistente virtual de Taxi SurfCity Lainez. Puedo ayudarte con taxis, traslados al aeropuerto, tours, rutas, tarifas y destinos turísticos de El Salvador. No atiendo consultas ajenas a esos temas. ¿Quieres conocer nuestros tours? [Ver catálogo de tours](" + OFFICIAL_TOURS_URL + ") o consultar un traslado?";
 }
 const CLOCK_ZONES = [
   [/el salvador|san salvador|surf city|el tunco|la libertad|santa ana|el zonte|suchitoto|comalapa/, "America/El_Salvador", "El Salvador"],
@@ -280,7 +280,7 @@ async function POST(request, env) {
       scope:"out-of-scope",
       knowledgeSource:"scope-guard",
       sources:[],
-      links:[],
+      links:[{label:"Ver catálogo de tours",url:OFFICIAL_TOURS_URL}],
       searchedWeb:false,
       model:null
     },200,origin);
