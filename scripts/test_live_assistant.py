@@ -36,6 +36,15 @@ def test_catalog():
     assert any("wa.me" in link.get("url","") for link in p.get("links",[]))
     print("OK catalog",status,"official-source",p.get("knowledgeSource"))
 
+def test_scope_guard():
+    status,p=query({"message":"Ayúdame a programar una app en React"})
+    assert status==200,("scope HTTP",status)
+    assert p.get("scope")=="out-of-scope",("scope",p.get("scope"))
+    assert p.get("searchedWeb") is False,("scope searched web",p.get("searchedWeb"))
+    assert "Taxi SurfCity" in p.get("answer","")
+    assert any("taxistuncoelsalvador.com/tours" in link.get("url","") for link in p.get("links",[]))
+    print("OK scope guard",status,"redirects to official tour catalogue")
+
 def test_recommendation():
     status,p=query({"message":"Recomiéndame sitios turísticos para visitar cerca de Playa El Tunco"})
     print("Recommendations HTTP:",status,"mode:",p.get("researchMode","none"),
@@ -58,6 +67,7 @@ if __name__=="__main__":
           "webSearch",p.get("webSearch"),"publicResearch",p.get("publicResearch"),
           "searchMode",p.get("searchMode"))
     test_catalog()
+    test_scope_guard()
     good=test_recommendation()
     if not good:
         print("LIVE RESEARCH UNVERIFIED: check Wikimedia availability or configure Tavily.")
