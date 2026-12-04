@@ -7,6 +7,7 @@ from urllib.error import HTTPError, URLError
 
 ORIGIN="https://taxistuncoelsalvador.com"
 ENDPOINT=ORIGIN + "/api/assistant"
+EXPECTED_API_VERSION="cloudflare-20261204-travel-scope-v6"
 
 def query(payload=None):
     body=json.dumps(payload).encode("utf-8") if payload is not None else None
@@ -63,9 +64,13 @@ def test_recommendation():
 if __name__=="__main__":
     status,p=query()
     assert status==200 and p.get("ready") is True,("health",status)
-    print("OK health",status,"provider",p.get("provider"),"model",p.get("model"),
-          "webSearch",p.get("webSearch"),"publicResearch",p.get("publicResearch"),
-          "searchMode",p.get("searchMode"))
+    print("OK health",status,"version",p.get("version"),"provider",p.get("provider"),
+          "model",p.get("model"),"webSearch",p.get("webSearch"),
+          "publicResearch",p.get("publicResearch"),"searchMode",p.get("searchMode"))
+    assert p.get("version")==EXPECTED_API_VERSION,(
+        "Cloudflare Worker is not deployed with the latest assistant code",
+        p.get("version"),EXPECTED_API_VERSION
+    )
     test_catalog()
     test_scope_guard()
     good=test_recommendation()
