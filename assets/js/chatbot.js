@@ -237,7 +237,13 @@
     return recentTravel && followUp;
   }
 
-  var OUT_OF_SCOPE_REPLY = "Soy el asistente de Taxi SurfCity Lainez y estoy especializado en taxis, traslados, tours y turismo en El Salvador. No puedo atender temas ajenos a ese servicio. ¿Quieres consultar nuestros tours, un traslado al aeropuerto, rutas o una cotización?";
+  function outOfScopeReply(message) {
+    var q = normalize(message);
+    var english = /\b(?:what|where|when|why|how|please|can you|could you|i need|i want|help me|build|create|develop|write|program|coding|code|python|javascript|app)\b/.test(q);
+    return english
+      ? "I'm the Taxi SurfCity Lainez assistant. I can help with taxis, airport transfers, tours, routes, fares and tourist destinations in El Salvador. I can't handle unrelated topics. Would you like to explore our tours, ask about an airport transfer or request a quote?"
+      : "Soy el asistente de Taxi SurfCity Lainez y estoy especializado en taxis, traslados, tours y turismo en El Salvador. No puedo atender temas ajenos a ese servicio. ¿Quieres consultar nuestros tours, un traslado al aeropuerto, rutas o una cotización?";
+  }
 
   function pick(arr) {
     return arr[Math.floor(Math.random() * arr.length)];
@@ -677,7 +683,7 @@
       if (pending || !text || !text.trim()) return;
       text = text.trim().slice(0, 1400);
       if (!isLikelyTravelScope(text, conversation)) {
-        addMsg(OUT_OF_SCOPE_REPLY, "bot", true);
+        addMsg(outOfScopeReply(text), "bot", true);
         input.value = "";
         return;
       }
